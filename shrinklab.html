@@ -1,0 +1,504 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shrinkage & Annealing Calculator</title>
+<meta name="description" content="Offline-capable shrinkage and annealing calculator for 3D printed calibration cubes.">
+<link href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700,900&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme="light"]{
+  --color-bg:#f7f6f2;--color-surface:#f9f8f5;--color-surface-2:#fbfbf9;--color-surface-offset:#f3f0ec;--color-divider:#dcd9d5;--color-border:#d4d1ca;
+  --color-text:#28251d;--color-text-muted:#7a7974;--color-text-faint:#bab9b4;--color-text-inverse:#f9f8f4;
+  --color-primary:#01696f;--color-primary-hover:#0c4e54;--color-primary-highlight:#cedcd8;
+  --color-warning:#964219;--color-warning-hover:#713417;--color-warning-highlight:#ddcfc6;
+  --color-success:#437a22;--color-success-highlight:#d4dfcc;--color-error:#a12c7b;
+  --radius-sm:.375rem;--radius-md:.5rem;--radius-lg:.75rem;--radius-xl:1rem;--radius-full:9999px;
+  --space-1:.25rem;--space-2:.5rem;--space-3:.75rem;--space-4:1rem;--space-5:1.25rem;--space-6:1.5rem;--space-8:2rem;--space-10:2.5rem;--space-12:3rem;
+  --text-xs:clamp(.75rem,.7rem + .25vw,.875rem);--text-sm:clamp(.875rem,.8rem + .35vw,1rem);--text-base:clamp(1rem,.95rem + .25vw,1.125rem);--text-lg:clamp(1.125rem,1rem + .75vw,1.5rem);--text-xl:clamp(1.5rem,1.2rem + 1.25vw,2.25rem);
+  --font-body:'Satoshi','Inter',sans-serif;--shadow-sm:0 1px 2px oklch(0.2 0.01 80 / 0.06);--shadow-md:0 4px 12px oklch(0.2 0.01 80 / 0.08);--shadow-lg:0 12px 32px oklch(0.2 0.01 80 / 0.12);
+  --transition:180ms cubic-bezier(0.16,1,0.3,1);
+}
+[data-theme="dark"]{
+  --color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;--color-surface-offset:#1d1c1a;--color-divider:#262523;--color-border:#393836;
+  --color-text:#cdccca;--color-text-muted:#979694;--color-text-faint:#666563;--color-text-inverse:#2b2a28;
+  --color-primary:#4f98a3;--color-primary-hover:#227f8b;--color-primary-highlight:#313b3b;
+  --color-warning:#d1845a;--color-warning-hover:#b96b43;--color-warning-highlight:#4b3d37;
+  --color-success:#6daa45;--color-success-highlight:#31402c;--color-error:#d163a7;
+  --shadow-sm:0 1px 2px oklch(0 0 0 / 0.2);--shadow-md:0 4px 12px oklch(0 0 0 / 0.3);--shadow-lg:0 12px 32px oklch(0 0 0 / 0.4);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme]){--color-bg:#171614;--color-surface:#1c1b19;--color-surface-2:#201f1d;--color-surface-offset:#1d1c1a;--color-divider:#262523;--color-border:#393836;--color-text:#cdccca;--color-text-muted:#979694;--color-text-faint:#666563;--color-text-inverse:#2b2a28;--color-primary:#4f98a3;--color-primary-hover:#227f8b;--color-primary-highlight:#313b3b;--color-warning:#d1845a;--color-warning-hover:#b96b43;--color-warning-highlight:#4b3d37;--color-success:#6daa45;--color-success-highlight:#31402c;--color-error:#d163a7;--shadow-sm:0 1px 2px oklch(0 0 0 / 0.2);--shadow-md:0 4px 12px oklch(0 0 0 / 0.3);--shadow-lg:0 12px 32px oklch(0 0 0 / 0.4);}}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0} html{-webkit-text-size-adjust:none;text-size-adjust:none;-webkit-font-smoothing:antialiased;scroll-behavior:smooth} body{min-height:100dvh;background:var(--color-bg);color:var(--color-text);font-family:var(--font-body);font-size:var(--text-base);line-height:1.55;padding:var(--space-8) var(--space-4);transition:background var(--transition),color var(--transition)} input,button,select{font:inherit;color:inherit} button{cursor:pointer;background:none;border:none} img,svg{display:block;max-width:100%;height:auto} :focus-visible{outline:2px solid var(--color-primary);outline-offset:3px;border-radius:var(--radius-sm)} a,button,input,select{transition:color var(--transition),background var(--transition),border-color var(--transition),box-shadow var(--transition),transform var(--transition)}
+.shell{width:100%;max-width:1100px;margin:0 auto}.app-header{display:flex;align-items:center;justify-content:space-between;gap:var(--space-4);margin-bottom:var(--space-8)}.brand{display:flex;gap:var(--space-3);align-items:center}.brand-title{font-size:var(--text-lg);font-weight:800;letter-spacing:-.03em}.brand-sub{font-size:var(--text-sm);color:var(--color-text-muted)}.header-actions{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}.theme-toggle{width:44px;height:44px;border-radius:var(--radius-md);display:grid;place-items:center;border:1px solid oklch(from var(--color-text) l c h / .12);background:var(--color-surface);color:var(--color-text-muted);box-shadow:var(--shadow-sm)}
+.segmented{display:inline-flex;align-items:center;padding:4px;background:var(--color-surface);border:1px solid oklch(from var(--color-text) l c h / .12);border-radius:var(--radius-full);box-shadow:var(--shadow-sm)} .segmented button{min-height:36px;padding:0 var(--space-4);border-radius:var(--radius-full);font-size:var(--text-sm);font-weight:700;color:var(--color-text-muted)} .segmented button.active{background:var(--color-primary);color:white;box-shadow:var(--shadow-sm)}
+.hero{display:grid;grid-template-columns:1fr;gap:var(--space-6);margin-bottom:var(--space-6)} .panel{background:var(--color-surface);border:1px solid oklch(from var(--color-text) l c h / .10);border-radius:var(--radius-xl);box-shadow:var(--shadow-md)} .hero-main{padding:var(--space-8)} .hero-title{font-size:var(--text-xl);font-weight:900;letter-spacing:-.04em;line-height:1.05;margin-bottom:var(--space-3)} .hero-copy{font-size:var(--text-sm);color:var(--color-text-muted);max-width:65ch} .hero-side{padding:var(--space-6);display:grid;gap:var(--space-4);background:linear-gradient(180deg,var(--color-surface),var(--color-surface-2))}
+.hero-stat{padding:var(--space-4);border-radius:var(--radius-lg);background:var(--color-surface-2);border:1px solid oklch(from var(--color-text) l c h / .08)} .hero-stat strong{display:block;font-size:var(--text-sm);margin-bottom:2px} .hero-stat span{font-size:var(--text-xs);color:var(--color-text-muted)}
+.tabs{display:flex;gap:var(--space-2);flex-wrap:wrap;margin-bottom:var(--space-6)} .tab-btn{min-height:44px;padding:var(--space-3) var(--space-4);border-radius:var(--radius-lg);font-size:var(--text-sm);font-weight:800;background:var(--color-surface);border:1px solid oklch(from var(--color-text) l c h / .1);color:var(--color-text-muted);box-shadow:var(--shadow-sm)} .tab-btn.active{background:var(--color-primary);border-color:var(--color-primary);color:white} .tab-panel{display:none} .tab-panel.active{display:block}
+.card{padding:var(--space-8)} .card-title{font-size:var(--text-lg);font-weight:800;letter-spacing:-.03em;margin-bottom:var(--space-1)} .card-desc{font-size:var(--text-sm);color:var(--color-text-muted);margin-bottom:var(--space-6);max-width:72ch} .section-label{font-size:var(--text-xs);font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--color-text-muted);margin-bottom:var(--space-3)}
+.grid-3,.grid-2{display:grid;gap:var(--space-3)} .grid-3{grid-template-columns:repeat(3,1fr)} .grid-2{grid-template-columns:repeat(2,1fr)} .field{display:flex;flex-direction:column;gap:var(--space-2)} .field label{font-size:var(--text-xs);font-weight:700;color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em} .field-wrapper{position:relative;display:flex;align-items:center} .field-wrapper input,.field-wrapper select{width:100%;min-height:46px;background:var(--color-surface-2);border:1px solid oklch(from var(--color-text) l c h / .12);border-radius:var(--radius-md);padding:var(--space-3) var(--space-8) var(--space-3) var(--space-3);font-size:var(--text-sm);font-weight:500;color:var(--color-text);font-variant-numeric:tabular-nums;-moz-appearance:textfield} .field-wrapper input::-webkit-outer-spin-button,.field-wrapper input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0} .field-wrapper input:hover,.field-wrapper select:hover{border-color:oklch(from var(--color-text) l c h / .22)} .field-wrapper input:focus,.field-wrapper select:focus{outline:none;border-color:var(--color-primary);box-shadow:0 0 0 3px oklch(from var(--color-primary) l c h / .15)} .field-suffix,.field-unit{position:absolute;right:var(--space-3);font-size:var(--text-xs);font-weight:800;color:var(--color-text-faint);pointer-events:none}
+.divider{height:1px;background:var(--color-divider);margin:var(--space-6) 0}.button-row{display:flex;gap:var(--space-3);flex-wrap:wrap}.btn-primary,.btn-secondary{min-height:46px;border-radius:var(--radius-lg);padding:0 var(--space-6);font-size:var(--text-sm);font-weight:800;display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);box-shadow:var(--shadow-sm)} .btn-primary{background:var(--color-primary);color:white}.btn-primary:hover{background:var(--color-primary-hover);box-shadow:var(--shadow-md)} .btn-secondary{background:transparent;color:var(--color-text-muted);border:1px solid oklch(from var(--color-text) l c h / .10)} .btn-secondary:hover{background:var(--color-surface-offset);color:var(--color-text)}
+.results{display:none;flex-direction:column;gap:var(--space-4);margin-top:var(--space-6);animation:fadeUp .28s cubic-bezier(.16,1,.3,1)} .results.visible{display:flex} @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}} .result-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:var(--space-4)} .result-card{border-radius:var(--radius-lg);padding:var(--space-5);display:flex;flex-direction:column;gap:var(--space-1);border:1px solid transparent} .result-card.xy{background:var(--color-primary-highlight);border-color:oklch(from var(--color-primary) l c h / .18)} .result-card.z{background:var(--color-warning-highlight);border-color:oklch(from var(--color-warning) l c h / .18)} .result-label{font-size:var(--text-xs);font-weight:800;text-transform:uppercase;letter-spacing:.06em} .result-card.xy .result-label,.result-card.xy .result-value{color:var(--color-primary)} .result-card.z .result-label,.result-card.z .result-value{color:var(--color-warning)} .result-value{font-size:var(--text-xl);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.03em} .result-sub{font-size:var(--text-xs);color:var(--color-text-muted)}
+.breakdown,.protocol-panel,.range-panel{background:var(--color-surface-2);border:1px solid oklch(from var(--color-text) l c h / .08);border-radius:var(--radius-lg);padding:var(--space-4)} .breakdown-title,.protocol-title{font-size:var(--text-xs);font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-muted);margin-bottom:var(--space-3)} .breakdown-row{display:flex;justify-content:space-between;align-items:center;padding:var(--space-2) 0;border-bottom:1px solid var(--color-divider)} .breakdown-row:last-child{border-bottom:none} .breakdown-axis{font-size:var(--text-sm);font-weight:700;color:var(--color-text-muted);width:24px} .breakdown-values{display:flex;align-items:center;gap:var(--space-2);flex:1;margin-left:var(--space-3)} .breakdown-measured,.breakdown-nominal,.breakdown-pct{font-size:var(--text-sm);font-variant-numeric:tabular-nums} .breakdown-measured{color:var(--color-text-muted);min-width:78px} .breakdown-nominal{color:var(--color-text);font-weight:700;min-width:62px} .breakdown-pct{margin-left:auto;min-width:78px;text-align:right;font-weight:800} .pct-low{color:var(--color-success)} .pct-mid,.pct-high{color:var(--color-warning)}
+.protocol-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:var(--space-4)} .protocol-block strong{display:block;font-size:var(--text-sm);margin-bottom:4px} .protocol-block p{font-size:var(--text-sm);color:var(--color-text-muted)} .range-panel{display:grid;gap:var(--space-3)} .range-row{display:grid;gap:var(--space-2)} .range-row span{font-size:var(--text-xs);font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--color-text-muted)} .range-track{height:12px;border-radius:var(--radius-full);background:linear-gradient(90deg,var(--color-primary-highlight),var(--color-warning-highlight));position:relative;overflow:hidden;border:1px solid oklch(from var(--color-text) l c h / .08)} .range-fill{position:absolute;inset:0 auto 0 0;width:50%;background:linear-gradient(90deg,var(--color-primary),var(--color-warning));border-radius:var(--radius-full)} .range-meta{display:flex;justify-content:space-between;gap:var(--space-3);font-size:var(--text-xs);color:var(--color-text-muted);font-variant-numeric:tabular-nums}
+.error-msg{display:none;background:oklch(from var(--color-warning) l c h / .12);border:1px solid oklch(from var(--color-warning) l c h / .25);border-radius:var(--radius-md);padding:var(--space-3) var(--space-4);font-size:var(--text-sm);color:var(--color-warning);margin-top:var(--space-3)} .error-msg.visible{display:block}
+.info-note{font-size:var(--text-xs);color:var(--color-text-faint);margin-top:var(--space-3)} .mini-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--space-3);margin-top:var(--space-4)} .mini-kpi{padding:var(--space-4);border-radius:var(--radius-lg);background:var(--color-surface-2);border:1px solid oklch(from var(--color-text) l c h / .08)} .mini-kpi strong{display:block;font-size:var(--text-lg);font-weight:900;letter-spacing:-.03em;font-variant-numeric:tabular-nums} .mini-kpi span{font-size:var(--text-xs);color:var(--color-text-muted);text-transform:uppercase;letter-spacing:.05em;font-weight:800}
+.footer{margin-top:var(--space-8);font-size:var(--text-xs);color:var(--color-text-faint);text-align:center}
+@media (max-width:920px){.hero,.protocol-grid{grid-template-columns:1fr}} @media (max-width:700px){.grid-3,.grid-2,.result-grid,.mini-kpis{grid-template-columns:1fr}.app-header{align-items:flex-start;flex-direction:column}.header-actions{width:100%;justify-content:space-between}.card,.hero-main,.hero-side{padding:var(--space-6)}}
+
+.tooltip-wrap{position:relative;display:inline-flex;align-items:center;gap:var(--space-2)}
+.help-icon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:var(--radius-full);background:var(--color-surface-offset);border:1px solid oklch(from var(--color-text) l c h / .12);color:var(--color-text-muted);font-size:10px;font-weight:800;cursor:default;flex-shrink:0;line-height:1}
+.help-icon:hover,.help-icon:focus{background:var(--color-primary);color:white;border-color:var(--color-primary)}
+.tooltip{position:absolute;bottom:calc(100% + 6px);left:0;min-width:220px;max-width:280px;background:var(--color-text);color:var(--color-bg);font-size:11px;font-weight:500;line-height:1.45;padding:var(--space-2) var(--space-3);border-radius:var(--radius-md);box-shadow:var(--shadow-lg);pointer-events:none;opacity:0;transition:opacity 140ms ease;z-index:100;white-space:normal}
+.help-icon:hover .tooltip,.help-icon:focus .tooltip{opacity:1}
+
+
+.results-section-label{font-size:var(--text-xs);font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--color-text-muted);margin-bottom:var(--space-2)}
+.result-grid-4{grid-template-columns:repeat(4,1fr)}
+.result-card.sm{padding:var(--space-3) var(--space-3)}
+.result-value.sm{font-size:var(--text-base);font-weight:800}
+.profile-save-box{background:var(--color-surface-2);border:1px solid oklch(from var(--color-text) l c h / .08);border-radius:var(--radius-lg);padding:var(--space-4)}
+.profile-entry{display:flex;justify-content:space-between;align-items:flex-start;gap:var(--space-4);padding:var(--space-3) 0;border-bottom:1px solid var(--color-divider);font-size:var(--text-sm)}
+.profile-entry:last-child{border-bottom:none}
+.profile-meta{color:var(--color-text-muted);font-size:var(--text-xs);margin-top:var(--space-1)}
+.profile-vals{font-variant-numeric:tabular-nums;font-size:var(--text-xs);color:var(--color-text-muted);margin-top:var(--space-1)}
+.profile-del{flex-shrink:0;color:var(--color-error);cursor:pointer;background:none;border:none;font-size:var(--text-xs);padding:var(--space-1) var(--space-2);border-radius:var(--radius-sm)}
+.profile-del:hover{background:var(--color-error-highlight)}
+
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="app-header">
+    <div class="brand">
+      <svg class="brand-mark" width="40" height="40" viewBox="0 0 40 40" fill="none" aria-label="ShrinkLab logo">
+        <rect width="40" height="40" rx="11" fill="var(--color-primary)" opacity="0.12"/>
+        <rect x="8" y="8" width="14" height="14" rx="2.5" stroke="var(--color-primary)" stroke-width="1.8"/>
+        <rect x="18" y="18" width="14" height="14" rx="2.5" stroke="var(--color-warning)" stroke-width="1.8" stroke-dasharray="3 2"/>
+        <path d="M14 26L26 14" stroke="var(--color-primary)" stroke-width="1.5" stroke-linecap="round"/>
+      </svg>
+      <div>
+        <div class="brand-title">ShrinkLab</div>
+        <div class="brand-sub">Calibration cube shrinkage &amp; annealing calculator</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <div class="segmented" aria-label="Temperature units">
+        <button id="unit-c" class="active" type="button" onclick="setUnit('C')">°C</button>
+        <button id="unit-f" type="button" onclick="setUnit('F')">°F</button>
+      </div>
+      <button class="theme-toggle" data-theme-toggle aria-label="Switch theme"></button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="panel hero-main">
+      <div class="hero-title">Calculate slicer compensation and annealing shrinkage from one offline tool.</div>
+      <p class="hero-copy">Use the standard nominal-versus-actual formula for XY and Z filament shrinkage, then compare before-anneal and after-anneal dimensions to estimate post-process dimensional change. Material presets also surface typical annealing temperature and soak ranges for common 3D printing filaments.</p></div>
+    </div>
+</section>
+
+  <div class="tabs">
+    <button class="tab-btn active" type="button" data-tab="shrink" onclick="showTab('shrink')">Shrinkage</button>
+    <button class="tab-btn" type="button" data-tab="anneal" onclick="showTab('anneal')">Annealing</button>
+  </div>
+
+  <section id="tab-shrink" class="tab-panel active panel card">
+    <div class="card-title">Calibration Cube Shrinkage</div>
+    <p class="card-desc">Enter your nominal dimensions and measured actual dimensions. The app averages X and Y for the slicer’s single XY shrinkage setting and calculates Z independently.</p>
+
+    <div class="section-label"><span class="tooltip-wrap">Nominal target size<span class="help-icon" tabindex="0">?<span class="tooltip">The intended design dimension of the cube — defaults to 20 × 20 × 20 mm. Change this if your target is a different size.</span></span></span></div>
+    <div class="grid-3">
+      <div class="field"><label for="nom-x">X</label><div class="field-wrapper"><input id="nom-x" type="number" value="20" step="0.001" min="0.001"><span class="field-unit">mm</span></div></div>
+      <div class="field"><label for="nom-y">Y</label><div class="field-wrapper"><input id="nom-y" type="number" value="20" step="0.001" min="0.001"><span class="field-unit">mm</span></div></div>
+      <div class="field"><label for="nom-z">Z</label><div class="field-wrapper"><input id="nom-z" type="number" value="20" step="0.001" min="0.001"><span class="field-unit">mm</span></div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-label"><span class="tooltip-wrap">Measured actual size<span class="help-icon" tabindex="0">?<span class="tooltip">What you measured with calipers after printing. XY uses the average of X and Y; Z is independent. Formula: (Nominal ÷ Actual) × 100.</span></span></span></div>
+    <div class="grid-3">
+      <div class="field"><label for="act-x">X</label><div class="field-wrapper"><input id="act-x" type="number" step="0.0001" min="0.0001" placeholder="19.9898"><span class="field-unit">mm</span></div></div>
+      <div class="field"><label for="act-y">Y</label><div class="field-wrapper"><input id="act-y" type="number" step="0.0001" min="0.0001" placeholder="19.9517"><span class="field-unit">mm</span></div></div>
+      <div class="field"><label for="act-z">Z</label><div class="field-wrapper"><input id="act-z" type="number" step="0.0001" min="0.0001" placeholder="19.6469"><span class="field-unit">mm</span></div></div>
+    </div>
+
+    <div class="button-row" style="margin-top: var(--space-6);">
+      <button class="btn-primary" type="button" onclick="calculateShrink()">Calculate shrinkage</button>
+      <button class="btn-secondary" type="button" onclick="resetShrink()">Reset</button>
+    </div>
+    <div class="error-msg" id="shrink-error">Enter valid nominal and measured values for all three axes.</div>
+
+    <div class="results" id="shrink-results">
+      <div class="result-grid">
+        <div class="result-card xy"><div class="result-label">Shrinkage XY</div><div class="result-value" id="out-xy">—</div><div class="result-sub">Use this in the slicer’s XY shrinkage field.</div></div>
+        <div class="result-card z"><div class="result-label">Shrinkage Z</div><div class="result-value" id="out-z">—</div><div class="result-sub">Use this in the slicer’s Z shrinkage field.</div></div>
+      </div>
+      <div class="breakdown">
+        <div class="breakdown-title">Per-axis compensation</div>
+        <div class="breakdown-row"><span class="breakdown-axis">X</span><div class="breakdown-values"><span class="breakdown-measured" id="sx-act">—</span><span>→</span><span class="breakdown-nominal" id="sx-nom">—</span></div><span class="breakdown-pct" id="sx-pct">—</span></div>
+        <div class="breakdown-row"><span class="breakdown-axis">Y</span><div class="breakdown-values"><span class="breakdown-measured" id="sy-act">—</span><span>→</span><span class="breakdown-nominal" id="sy-nom">—</span></div><span class="breakdown-pct" id="sy-pct">—</span></div>
+        <div class="breakdown-row"><span class="breakdown-axis">Z</span><div class="breakdown-values"><span class="breakdown-measured" id="sz-act">—</span><span>→</span><span class="breakdown-nominal" id="sz-nom">—</span></div><span class="breakdown-pct" id="sz-pct">—</span></div>
+      </div>
+      <p class="info-note">Formula: (Nominal ÷ Actual) × 100. XY is the average of X and Y compensation percentages.</p>
+    </div>
+  </section>
+
+  <section id="tab-anneal" class="tab-panel panel card">
+    <div class="card-title">Annealing Shrinkage Calculator</div>
+    <p class="card-desc">Enter nominal target, pre-anneal measured, and post-anneal measured dimensions. The app separates print-induced error from heat-induced change and outputs the total slicer compensation needed to land at nominal size <em>after</em> annealing.</p>
+
+    <!-- PROTOCOL PRESET ─────────────────────────── -->
+    <div class="grid-2" style="margin-bottom:var(--space-4)">
+      <div class="field">
+        <label for="material">Material preset <span class="help-icon" tabindex="0">?<span class="tooltip" style="left:-4px">Presets suggest temperature &amp; time guidance only. Compensation values always come from your measured dimensions, not from preset constants.</span></span></label>
+        <div class="field-wrapper">
+          <select id="material" onchange="updateProtocol()">
+            <option value="PLA">PLA</option>
+            <option value="PLA_PLUS">PLA+ / HT PLA</option>
+            <option value="PETG">PETG</option>
+            <option value="ABS">ABS</option>
+            <option value="ASA">ASA</option>
+            <option value="NYLON">Nylon (generic)</option>
+            <option value="PET_CF">PET-CF</option>
+            <option value="PA_CF">PA-CF</option>
+            <option value="PC">PC</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="anneal-support">Support method <span class="help-icon" tabindex="0">?<span class="tooltip">How the part is supported in the oven. Sand/salt bed or a mold reduces sagging and warping during the heat cycle.</span></span></label>
+        <div class="field-wrapper">
+          <select id="anneal-support">
+            <option value="unsupported">Unsupported (free-standing)</option>
+            <option value="sand">Sand / salt bed</option>
+            <option value="mold">Form / mold</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:var(--space-4)">
+      <div class="field">
+        <label for="anneal-temp-input">Actual anneal temperature <span class="help-icon" tabindex="0">?<span class="tooltip">The temperature you used in the oven. Stored with the profile so you can reproduce the exact protocol later.</span></span></label>
+        <div class="field-wrapper"><input id="anneal-temp-input" type="number" step="1" min="1" placeholder="e.g. 80"><span class="field-suffix" id="anneal-temp-unit">°C</span></div>
+      </div>
+      <div class="field">
+        <label for="anneal-time-input">Actual soak time (min) <span class="help-icon" tabindex="0">?<span class="tooltip">How long the part soaked at temperature. Enter the actual time used, not the preset suggestion.</span></span></label>
+        <div class="field-wrapper"><input id="anneal-time-input" type="number" step="1" min="1" placeholder="e.g. 60"></div>
+      </div>
+    </div>
+
+    <div class="protocol-grid">
+      <div class="protocol-panel">
+        <div class="protocol-title">Preset guidance — <span id="protocol-material">PLA</span></div>
+        <div class="protocol-block"><p id="protocol-notes"></p></div>
+        <div class="divider"></div>
+        <div class="protocol-block"><strong>Suggested temp range</strong><p id="protocol-temp-text"></p></div>
+        <div class="protocol-block" style="margin-top:var(--space-4)"><strong>Typical soak time</strong><p id="protocol-time-text"></p></div>
+        <div class="protocol-block" style="margin-top:var(--space-4)"><strong>Process notes</strong><p id="protocol-extra"></p></div>
+      </div>
+      <div class="range-panel">
+        <div class="range-row"><span>Temperature window</span>
+          <div class="range-track"><div class="range-fill" id="temp-fill"></div></div>
+          <div class="range-meta"><span id="temp-min"></span><span id="temp-max"></span></div>
+        </div>
+        <div class="range-row"><span>Time window</span>
+          <div class="range-track"><div class="range-fill" id="time-fill"></div></div>
+          <div class="range-meta"><span id="time-min"></span><span id="time-max"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- THREE DIMENSION SETS ────────────────────── -->
+    <div class="section-label"><span class="tooltip-wrap">Nominal target size<span class="help-icon" tabindex="0">?<span class="tooltip">The intended final design dimension — what you want the part to measure after annealing. Defaults to 20 × 20 × 20 mm.</span></span></span></div>
+    <div class="grid-3">
+      <div class="field"><label for="a-nom-x">X</label><div class="field-wrapper"><input id="a-nom-x" type="number" step="0.0001" min="0.0001" placeholder="20" value="20"><span class="field-suffix">mm</span></div></div>
+      <div class="field"><label for="a-nom-y">Y</label><div class="field-wrapper"><input id="a-nom-y" type="number" step="0.0001" min="0.0001" placeholder="20" value="20"><span class="field-suffix">mm</span></div></div>
+      <div class="field"><label for="a-nom-z">Z</label><div class="field-wrapper"><input id="a-nom-z" type="number" step="0.0001" min="0.0001" placeholder="20" value="20"><span class="field-suffix">mm</span></div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-label"><span class="tooltip-wrap">Pre-anneal measured size<span class="help-icon" tabindex="0">?<span class="tooltip">Measure the part with calipers right after printing, before the oven. This isolates print-induced error from heat-induced change.</span></span></span></div>
+    <div class="grid-3">
+      <div class="field"><label for="pre-x">X</label><div class="field-wrapper"><input id="pre-x" type="number" step="0.0001" min="0.0001" placeholder="mm"><span class="field-suffix">mm</span></div></div>
+      <div class="field"><label for="pre-y">Y</label><div class="field-wrapper"><input id="pre-y" type="number" step="0.0001" min="0.0001" placeholder="mm"><span class="field-suffix">mm</span></div></div>
+      <div class="field"><label for="pre-z">Z</label><div class="field-wrapper"><input id="pre-z" type="number" step="0.0001" min="0.0001" placeholder="mm"><span class="field-suffix">mm</span></div></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-label"><span class="tooltip-wrap">Post-anneal measured size<span class="help-icon" tabindex="0">?<span class="tooltip">Measure the same cube after it has fully cooled to room temperature. Use the same caliper points as before. The delta drives all compensation outputs.</span></span></span></div>
+    <div class="grid-3">
+      <div class="field"><label for="post-x">X</label><div class="field-wrapper"><input id="post-x" type="number" step="0.0001" min="0.0001" placeholder="mm"><span class="field-suffix">mm</span></div></div>
+      <div class="field"><label for="post-y">Y</label><div class="field-wrapper"><input id="post-y" type="number" step="0.0001" min="0.0001" placeholder="mm"><span class="field-suffix">mm</span></div></div>
+      <div class="field"><label for="post-z">Z</label><div class="field-wrapper"><input id="post-z" type="number" step="0.0001" min="0.0001" placeholder="mm"><span class="field-suffix">mm</span></div></div>
+    </div>
+
+    <div class="button-row" style="margin-top:var(--space-6)">
+      <button class="btn-primary" type="button" onclick="calculateAnneal()">Calculate</button>
+      <button class="btn-secondary" type="button" onclick="resetAnneal()">Reset</button>
+      <button class="btn-secondary" type="button" onclick="copyPreFromShrink()">Import pre-anneal from Shrinkage tab</button>
+    </div>
+    <div class="error-msg" id="anneal-error">Enter valid positive values for all nominal, pre-anneal, and post-anneal dimensions.</div>
+
+    <!-- RESULTS ─────────────────────────────────── -->
+    <div class="results" id="anneal-results">
+
+      <!-- Row 1: Total slicer compensation (primary output) -->
+      <div class="results-section-label">Total slicer compensation <span class="help-icon" tabindex="0">?<span class="tooltip" style="left:-4px">Print with these values so the part lands at nominal size after annealing. Formula: (Nominal ÷ Post-anneal) × 100. This is what to enter in your slicer's filament shrinkage settings.</span></span></div>
+      <div class="result-grid result-grid-4">
+        <div class="result-card"><div class="result-label">X</div><div class="result-value" id="tc-x">—</div></div>
+        <div class="result-card"><div class="result-label">Y</div><div class="result-value" id="tc-y">—</div></div>
+        <div class="result-card xy"><div class="result-label">XY avg</div><div class="result-value" id="tc-xy">—</div><div class="result-sub">avg of X &amp; Y</div></div>
+        <div class="result-card z"><div class="result-label">Z</div><div class="result-value" id="tc-z">—</div></div>
+      </div>
+
+      <!-- Row 2: Print-only compensation -->
+      <div class="results-section-label" style="margin-top:var(--space-4)">Print-only compensation <span class="help-icon" tabindex="0">?<span class="tooltip" style="left:-4px">Compensation for print error alone, before annealing. Formula: (Nominal ÷ Pre-anneal) × 100.</span></span></div>
+      <div class="result-grid result-grid-4">
+        <div class="result-card sm"><div class="result-label">X</div><div class="result-value sm" id="pc-x">—</div></div>
+        <div class="result-card sm"><div class="result-label">Y</div><div class="result-value sm" id="pc-y">—</div></div>
+        <div class="result-card sm xy"><div class="result-label">XY avg</div><div class="result-value sm" id="pc-xy">—</div></div>
+        <div class="result-card sm z"><div class="result-label">Z</div><div class="result-value sm" id="pc-z">—</div></div>
+      </div>
+
+      <!-- Row 3: Anneal-only change -->
+      <div class="results-section-label" style="margin-top:var(--space-4)">Observed anneal-only change <span class="help-icon" tabindex="0">?<span class="tooltip" style="left:-4px">How much the part changed purely from the annealing step. Formula: (Pre-anneal ÷ Post-anneal) × 100. Values above 100% = expansion; below 100% = shrinkage.</span></span></div>
+      <div class="result-grid result-grid-4">
+        <div class="result-card sm"><div class="result-label">X</div><div class="result-value sm" id="ac-x">—</div></div>
+        <div class="result-card sm"><div class="result-label">Y</div><div class="result-value sm" id="ac-y">—</div></div>
+        <div class="result-card sm xy"><div class="result-label">XY avg</div><div class="result-value sm" id="ac-xy">—</div></div>
+        <div class="result-card sm z"><div class="result-label">Z</div><div class="result-value sm" id="ac-z">—</div></div>
+      </div>
+
+      <!-- Per-axis breakdown table -->
+      <div class="breakdown" style="margin-top:var(--space-4)">
+        <div class="breakdown-title">Per-axis detail</div>
+        <div class="breakdown-row" style="font-size:var(--text-xs);color:var(--color-text-muted);padding-bottom:var(--space-2)">
+          <span class="breakdown-axis"></span>
+          <div class="breakdown-values"><span style="min-width:78px">Pre-anneal</span><span style="min-width:78px">Post-anneal</span><span style="min-width:90px;margin-left:auto">Anneal Δ</span><span style="min-width:90px;text-align:right">Total comp</span></div>
+        </div>
+        <div class="breakdown-row"><span class="breakdown-axis">X</span><div class="breakdown-values"><span class="breakdown-measured" id="bd-pre-x">—</span><span class="breakdown-measured" id="bd-post-x">—</span><span class="breakdown-pct" id="bd-ac-x" style="min-width:90px">—</span><span class="breakdown-pct" id="bd-tc-x" style="min-width:90px;text-align:right">—</span></div></div>
+        <div class="breakdown-row"><span class="breakdown-axis">Y</span><div class="breakdown-values"><span class="breakdown-measured" id="bd-pre-y">—</span><span class="breakdown-measured" id="bd-post-y">—</span><span class="breakdown-pct" id="bd-ac-y" style="min-width:90px">—</span><span class="breakdown-pct" id="bd-tc-y" style="min-width:90px;text-align:right">—</span></div></div>
+        <div class="breakdown-row"><span class="breakdown-axis">Z</span><div class="breakdown-values"><span class="breakdown-measured" id="bd-pre-z">—</span><span class="breakdown-measured" id="bd-post-z">—</span><span class="breakdown-pct" id="bd-ac-z" style="min-width:90px">—</span><span class="breakdown-pct" id="bd-tc-z" style="min-width:90px;text-align:right">—</span></div></div>
+      </div>
+
+      <!-- Profile save ──────────────────────────── -->
+      <div class="profile-save-box" style="margin-top:var(--space-4)">
+        <div class="breakdown-title">Save as profile</div>
+        <div class="grid-2" style="margin-bottom:var(--space-3)">
+          <div class="field"><label for="profile-brand">Filament brand / name</label><div class="field-wrapper"><input id="profile-brand" type="text" placeholder="e.g. Bambu PLA Matte – Charcoal"></div></div>
+          <div class="field"><label for="profile-name">Profile label</label><div class="field-wrapper"><input id="profile-name" type="text" placeholder="e.g. PLA 80°C 60min sand bed"></div></div>
+        </div>
+        <div class="button-row">
+          <button class="btn-secondary" type="button" onclick="saveProfile()">Save profile</button>
+          <button class="btn-secondary" type="button" onclick="exportProfiles()">Export profiles (JSON)</button>
+        </div>
+      </div>
+
+      <p class="info-note" style="margin-top:var(--space-4)">Formula reference — Print-only: (Nom ÷ Pre) × 100 &nbsp;|&nbsp; Anneal-only: (Pre ÷ Post) × 100 &nbsp;|&nbsp; Total: (Nom ÷ Post) × 100</p>
+    </div>
+
+    <!-- Saved profiles list ──────────────────────── -->
+    <div id="profiles-section" style="display:none;margin-top:var(--space-6)">
+      <div class="divider"></div>
+      <div class="breakdown-title" style="margin-top:var(--space-4)">Saved profiles</div>
+      <div id="profiles-list"></div>
+    </div>
+
+  </section>
+
+  <p class="footer">Presets are typical starting points only. Always verify against the exact filament manufacturer’s datasheet and test with your specific geometry, infill, and oven behavior.</p>
+</div>
+
+<script>
+const PRESETS = {
+  PLA: { label: 'PLA', cMin: 60, cMax: 90, tMin: 30, tMax: 60, notes: 'Start near the lower end to reduce warping. Support delicate parts and slow-cool in the switched-off oven.', extra: 'PLA often benefits from a conservative first pass around 70–80 °C before pushing hotter.' },
+  PLA_PLUS: { label: 'PLA+ / HT PLA', cMin: 80, cMax: 120, tMin: 20, tMax: 60, notes: 'Follow the brand datasheet closely. High-temp PLA blends vary much more than standard PLA.', extra: 'Some HT PLA blends target roughly 110–120 °C, but only if the manufacturer explicitly recommends it.' },
+  PETG: { label: 'PETG', cMin: 95, cMax: 115, tMin: 45, tMax: 90, notes: 'Use a stable oven and expect more softening than PLA. Physical support helps reduce sagging.', extra: 'PETG usually needs a higher annealing temperature and can distort if unsupported.' },
+  ABS: { label: 'ABS', cMin: 90, cMax: 100, tMin: 60, tMax: 180, notes: 'Heat and cool gradually to reduce residual stress and warping.', extra: 'A slow ramp and slow cool are more important for ABS-like materials than brute-force heat.' },
+  ASA: { label: 'ASA', cMin: 90, cMax: 100, tMin: 60, tMax: 180, notes: 'Treat similarly to ABS and keep thermal changes gradual.', extra: 'ASA responds similarly to ABS, especially regarding slow heating and cooling.' },
+  NYLON: { label: 'Nylon (generic)', cMin: 70, cMax: 120, tMin: 60, tMax: 180, notes: 'Very material-specific. Dry the part if required and defer to the filament datasheet.', extra: 'Different nylon chemistries behave differently, so the datasheet matters more here than for PLA.' },
+  PET_CF: { label: 'PET-CF', cMin: 80, cMax: 120, tMin: 60, tMax: 120, notes: 'Engineering blends often specify annealing near Tg. Watch the manufacturer’s exact recommendation.', extra: 'Carbon fiber reduces movement somewhat, but annealing can still shift dimensions.' },
+  PA_CF: { label: 'PA-CF', cMin: 80, cMax: 120, tMin: 60, tMax: 120, notes: 'Dry first if needed and verify the exact composite formulation.', extra: 'Composite nylon grades are highly brand-specific and should always be checked against the datasheet.' },
+  PC: { label: 'PC', cMin: 110, cMax: 130, tMin: 60, tMax: 120, notes: 'Use only with a tightly controlled oven and careful support. Polycarbonate can hold a lot of stress.', extra: 'Keep thermal transitions gentle and measure dimensional movement carefully afterward.' }
+};
+
+let unitMode = 'C';
+
+function byId(id){ return document.getElementById(id); }
+function num(id){ return parseFloat(byId(id).value); }
+function fmt(n, d=2){ return Number(n).toFixed(d); }
+function cToF(c){ return (c * 9/5) + 32; }
+function showTab(name){ document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name)); document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name)); }
+function pctClass(p){ const diff = Math.abs(p - 100); if (diff < 0.3) return 'pct-low'; if (diff < 1.0) return 'pct-mid'; return 'pct-high'; }
+function changeClassByMagnitude(v){ const mag = Math.abs(v); if (mag < 0.3) return 'pct-low'; if (mag < 1.0) return 'pct-mid'; return 'pct-high'; }
+function validPos(...values){ return values.every(v => Number.isFinite(v) && v > 0); }
+
+function setTheme(theme){ const root = document.documentElement; root.setAttribute('data-theme', theme); updateThemeIcon(theme); }
+function updateThemeIcon(theme){ const btn = document.querySelector('[data-theme-toggle]'); btn.innerHTML = theme === 'dark' ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>' : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'; }
+(function(){ const btn = document.querySelector('[data-theme-toggle]'); let theme = matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'; setTheme(theme); btn.addEventListener('click',()=>{ theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; setTheme(theme); }); })();
+
+function setUnit(mode){ unitMode = mode; byId('unit-c').classList.toggle('active', mode === 'C'); byId('unit-f').classList.toggle('active', mode === 'F'); byId('unit-readout').value = mode === 'C' ? 'Celsius' : 'Fahrenheit'; byId('unit-suffix').textContent = mode === 'C' ? '°C' : '°F'; updateProtocol(); }
+
+function updateProtocol(){
+  const preset = PRESETS[byId('material').value];
+  const tMin = unitMode === 'C' ? preset.cMin : cToF(preset.cMin);
+  const tMax = unitMode === 'C' ? preset.cMax : cToF(preset.cMax);
+  const unit = unitMode === 'C' ? '°C' : '°F';
+  byId('protocol-material').textContent = preset.label;
+  byId('protocol-notes').textContent = preset.notes;
+  byId('protocol-temp-text').textContent = `${fmt(tMin, 0)}–${fmt(tMax, 0)} ${unit}`;
+  byId('protocol-time-text').textContent = `${preset.tMin}–${preset.tMax} min`;
+  byId('protocol-extra').textContent = preset.extra;
+  byId('temp-min').textContent = `${fmt(tMin, 0)} ${unit}`;
+  byId('temp-max').textContent = `${fmt(tMax, 0)} ${unit}`;
+  byId('time-min').textContent = `${preset.tMin} min`;
+  byId('time-max').textContent = `${preset.tMax} min`;
+  const maxTempScale = unitMode === 'C' ? 140 : cToF(140);
+  const tempWidth = Math.max(10, ((tMax / maxTempScale) * 100));
+  const timeWidth = Math.max(10, ((preset.tMax / 180) * 100));
+  byId('temp-fill').style.width = `${Math.min(tempWidth,100)}%`;
+  byId('time-fill').style.width = `${Math.min(timeWidth,100)}%`;
+}
+
+function setBreakdownRow(prefix, a, b, pct, changeMode=false){
+  byId(`${prefix}-act`) && (byId(`${prefix}-act`).textContent = `${fmt(a,4)} mm`);
+  byId(`${prefix}-nom`) && (byId(`${prefix}-nom`).textContent = `${fmt(b,2)} mm`);
+  byId(`${prefix}-pct`) && (byId(`${prefix}-pct`).textContent = `${fmt(pct,4)}%`);
+  if(byId(`${prefix}-pct`)) byId(`${prefix}-pct`).className = `breakdown-pct ${changeMode ? changeClassByMagnitude(pct) : pctClass(pct)}`;
+}
+
+function calculateShrink(){
+  const nx=num('nom-x'), ny=num('nom-y'), nz=num('nom-z'), ax=num('act-x'), ay=num('act-y'), az=num('act-z');
+  const err = byId('shrink-error'), res = byId('shrink-results');
+  if(!validPos(nx,ny,nz,ax,ay,az)){ err.classList.add('visible'); res.classList.remove('visible'); return; }
+  err.classList.remove('visible');
+  const px=(nx/ax)*100, py=(ny/ay)*100, pz=(nz/az)*100, pxy=(px+py)/2;
+  byId('out-xy').textContent = `${fmt(pxy,2)}%`; byId('out-z').textContent = `${fmt(pz,2)}%`;
+  setBreakdownRow('sx', ax, nx, px); setBreakdownRow('sy', ay, ny, py); setBreakdownRow('sz', az, nz, pz);
+  res.classList.remove('visible'); void res.offsetWidth; res.classList.add('visible');
+}
+
+function resetShrink(){ ['nom-x','nom-y','nom-z'].forEach(id=>byId(id).value='20'); ['act-x','act-y','act-z'].forEach(id=>byId(id).value=''); byId('shrink-results').classList.remove('visible'); byId('shrink-error').classList.remove('visible'); }
+function copyPreFromShrink(){ ['x','y','z'].forEach(axis=>{ byId(`pre-${axis}`).value = byId(`act-${axis}`).value||''; }); showTab('anneal'); }
+
+function calculateAnneal(){
+  const nx=num('a-nom-x'), ny=num('a-nom-y'), nz=num('a-nom-z');
+  const bx=num('pre-x'),  by=num('pre-y'),  bz=num('pre-z');
+  const ax=num('post-x'), ay=num('post-y'), az=num('post-z');
+  const err=byId('anneal-error'), res=byId('anneal-results');
+  if(!validPos(nx,ny,nz,bx,by,bz,ax,ay,az)){err.classList.add('visible');res.classList.remove('visible');return;}
+  err.classList.remove('visible');
+
+  // Print-only compensation
+  const pcx=(nx/bx)*100, pcy=(ny/by)*100, pcz=(nz/bz)*100, pcxy=(pcx+pcy)/2;
+  // Anneal-only change
+  const acx=(bx/ax)*100, acy=(by/ay)*100, acz=(bz/az)*100, acxy=(acx+acy)/2;
+  // Total post-anneal compensation (the primary slicer value)
+  const tcx=(nx/ax)*100, tcy=(ny/ay)*100, tcz=(nz/az)*100, tcxy=(tcx+tcy)/2;
+
+  // Primary output
+  byId('tc-x').textContent=`${fmt(tcx,4)}%`;byId('tc-y').textContent=`${fmt(tcy,4)}%`;
+  byId('tc-xy').textContent=`${fmt(tcxy,4)}%`;byId('tc-z').textContent=`${fmt(tcz,4)}%`;
+  // Print-only
+  byId('pc-x').textContent=`${fmt(pcx,4)}%`;byId('pc-y').textContent=`${fmt(pcy,4)}%`;
+  byId('pc-xy').textContent=`${fmt(pcxy,4)}%`;byId('pc-z').textContent=`${fmt(pcz,4)}%`;
+  // Anneal-only
+  byId('ac-x').textContent=`${fmt(acx,4)}%`;byId('ac-y').textContent=`${fmt(acy,4)}%`;
+  byId('ac-xy').textContent=`${fmt(acxy,4)}%`;byId('ac-z').textContent=`${fmt(acz,4)}%`;
+
+  // Breakdown table
+  const setB=(axis,pre,post,ac,tc)=>{
+    byId(`bd-pre-${axis}`).textContent=`${fmt(pre,4)} mm`;
+    byId(`bd-post-${axis}`).textContent=`${fmt(post,4)} mm`;
+    const acEl=byId(`bd-ac-${axis}`);acEl.textContent=`${fmt(ac,4)}%`;
+    acEl.className=`breakdown-pct ${pctClass(ac)}`;
+    const tcEl=byId(`bd-tc-${axis}`);tcEl.textContent=`${fmt(tc,4)}%`;
+    tcEl.className=`breakdown-pct ${pctClass(tc)}`;
+  };
+  setB('x',bx,ax,acx,tcx);setB('y',by,ay,acy,tcy);setB('z',bz,az,acz,tcz);
+
+  // Color the primary result values
+  ['tc-x','tc-y','tc-xy','tc-z'].forEach(id=>{
+    const v=parseFloat(byId(id).textContent);
+    byId(id).className=`result-value ${pctClass(v)}`;
+  });
+
+  res.classList.remove('visible');void res.offsetWidth;res.classList.add('visible');
+}
+
+function resetAnneal(){
+  ['a-nom-x','a-nom-y','a-nom-z'].forEach(id=>byId(id).value='20');
+  ['pre-x','pre-y','pre-z','post-x','post-y','post-z'].forEach(id=>byId(id).value='');
+  byId('anneal-results').classList.remove('visible');
+  byId('anneal-error').classList.remove('visible');
+}
+
+document.addEventListener('keydown', (e)=>{ if(e.key === 'Enter'){ const annealActive = byId('tab-anneal').classList.contains('active'); annealActive ? calculateAnneal() : calculateShrink(); } });
+updateProtocol();
+
+// ── Profile storage (in-memory) ───────────────────────────────────────
+let annealProfiles = [];
+
+function saveProfile(){
+  const brand = byId('profile-brand').value.trim();
+  const name  = byId('profile-name').value.trim();
+  if(!brand || !name){ alert('Enter a filament brand/name and a profile label before saving.'); return; }
+  const res = byId('anneal-results');
+  if(!res.classList.contains('visible')){ alert('Calculate first, then save the result as a profile.'); return; }
+  const profile = {
+    id: Date.now(),
+    brand, name,
+    material: byId('material').value,
+    support:  byId('anneal-support').value,
+    temp:     byId('anneal-temp-input').value || '—',
+    tempUnit: unitMode,
+    time:     byId('anneal-time-input').value || '—',
+    nom: { x: byId('a-nom-x').value, y: byId('a-nom-y').value, z: byId('a-nom-z').value },
+    pre: { x: byId('pre-x').value,   y: byId('pre-y').value,   z: byId('pre-z').value },
+    post:{ x: byId('post-x').value,  y: byId('post-y').value,  z: byId('post-z').value },
+    results: {
+      tcX:  byId('tc-x').textContent,  tcY:  byId('tc-y').textContent,
+      tcXY: byId('tc-xy').textContent, tcZ:  byId('tc-z').textContent,
+    }
+  };
+  annealProfiles.push(profile);
+  renderProfiles();
+  byId('profile-brand').value=''; byId('profile-name').value='';
+}
+
+function deleteProfile(id){ annealProfiles = annealProfiles.filter(p=>p.id!==id); renderProfiles(); }
+
+function renderProfiles(){
+  const sec  = byId('profiles-section');
+  const list = byId('profiles-list');
+  if(!annealProfiles.length){ sec.style.display='none'; return; }
+  sec.style.display='block';
+  list.innerHTML = annealProfiles.map(p=>`
+    <div class="profile-entry">
+      <div>
+        <div><strong>${p.brand}</strong> — ${p.name}</div>
+        <div class="profile-meta">${PRESETS[p.material]?.label||p.material} &nbsp;|&nbsp; ${p.temp} °${p.tempUnit} &nbsp;|&nbsp; ${p.time} min &nbsp;|&nbsp; ${p.support}</div>
+        <div class="profile-vals">Total comp → X: ${p.results.tcX} &nbsp; Y: ${p.results.tcY} &nbsp; XY: ${p.results.tcXY} &nbsp; Z: ${p.results.tcZ}</div>
+      </div>
+      <button class="profile-del" onclick="deleteProfile(${p.id})" aria-label="Delete profile">✕</button>
+    </div>`).join('');
+}
+
+function exportProfiles(){
+  if(!annealProfiles.length){ alert('No profiles saved yet.'); return; }
+  const data = JSON.stringify(annealProfiles, null, 2);
+  const blob = new Blob([data], {type:'application/json'});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+  a.download = 'shrinklab-profiles.json'; a.click();
+}
+
+</script>
+</body>
+</html>
